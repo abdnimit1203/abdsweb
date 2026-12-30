@@ -32,6 +32,7 @@
       <input id="search" type="search" placeholder="Search sites" aria-label="Search sites">
       <button id="edit" class="quiet" aria-pressed="false">Edit</button>
       <button id="add" class="main">Add site</button>
+      <button id="logout" title="Sign out" aria-label="Sign out"></button>
     </header>
     <div id="bar">
       <button class="arrow" aria-label="Scroll categories left"></button>
@@ -40,7 +41,7 @@
       <input id="slider" type="range" min="0" value="0" aria-label="Scroll categories">
     </div>
     <div id="list" aria-live="polite"></div>
-    <footer><button id="logout" class="quiet">Sign out</button></footer>
+    <footer></footer>
   </main>
 
   <dialog id="dialog">
@@ -57,6 +58,18 @@
       <div class="row-end">
         <button type="button" id="remove" class="quiet danger">Delete</button>
         <button type="button" id="cancel" class="quiet">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="ask" role="alertdialog" aria-labelledby="ask-title" aria-describedby="ask-text" closedby="any">
+    <form method="dialog">
+      <span id="ask-icon"></span>
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <div class="choices">
+        <button value="no" class="no" autofocus>No</button>
+        <button value="yes" class="yes"></button>
       </div>
     </form>
   </dialog>

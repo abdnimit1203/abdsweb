@@ -14,6 +14,8 @@ const ICONS = {
   show: svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   hide: svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>'),
   left: svg('<path d="m14 6-6 6 6 6"/>'),
+  out: svg('<path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11M17 8l4 4-4 4"/>'),
+  trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
   right: svg('<path d="m10 6 6 6-6 6"/>'),
 };
 
@@ -38,6 +40,18 @@ async function api(path, method = "GET", body) {
   if (res.status === 401 && path !== "/auth/login") lock();
   if (!res.ok) throw new Error(data.error || "Something went wrong. Try again.");
   return data;
+}
+
+// Yes/No box. Resolves to true only for Yes; Esc or a click outside means No.
+function ask(icon, title, text, yes) {
+  const box = $("ask");
+  $("ask-icon").innerHTML = ICONS[icon];
+  $("ask-title").textContent = title;
+  $("ask-text").textContent = text;
+  box.querySelector(".yes").textContent = yes;
+  box.returnValue = "";
+  box.showModal();
+  return new Promise((done) => { box.onclose = () => done(box.returnValue === "yes"); });
 }
 
 /* ---------- Sign in ---------- */
@@ -82,7 +96,10 @@ onSubmit(login, async (data) => {
   showPassword(false);
   unlock();
 });
-$("logout").onclick = lock;
+$("logout").innerHTML = `${ICONS.out}<span>Sign out</span>`;
+$("logout").onclick = async () => {
+  if (await ask("out", "Sign out?", "You will need your email and password to come back.", "Yes, sign out")) lock();
+};
 
 function showPassword(show) {
   login.elements.password.type = show ? "text" : "password";
@@ -252,7 +269,7 @@ onSubmit(form, async (data) => {
 $("add").onclick = () => openForm(null);
 $("cancel").onclick = () => dialog.close();
 $("remove").onclick = async () => {
-  if (!confirm(`Delete ${current.name} from this list?`)) return;
+  if (!await ask("trash", `Delete ${current.name}?`, "It will be removed from this list. The website itself stays.", "Yes, delete")) return;
   try {
     await api(`/admin/sites/${current._id}`, "DELETE");
     sites = sites.filter((s) => s !== current);
@@ -262,12 +279,17 @@ $("remove").onclick = async () => {
   } catch (err) { form.querySelector(".error").textContent = err.message; }
 };
 
+addEventListener("scroll", () => document.body.classList.toggle("scrolled", scrollY > 10), { passive: true });
+
+// A normal click on the title goes to the top
 let heldSince = 0;
 $("logo").onpointerdown = () => { heldSince = Date.now(); };
 $("logo").onpointerleave = $("logo").onpointercancel = () => { heldSince = 0; };
 $("logo").oncontextmenu = (e) => e.preventDefault();
 $("logo").onpointerup = () => {
-  if (door && heldSince && Date.now() - heldSince >= 2000) window.open(door, "_blank", "noopener");
+  const held = heldSince && Date.now() - heldSince;
+  if (door && held >= 2000) window.open(door, "_blank", "noopener");
+  else if (heldSince) scrollTo({ top: 0, behavior: "smooth" });
   heldSince = 0;
 };
 
